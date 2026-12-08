@@ -1,42 +1,25 @@
-# Deploy this app to Dash Enterprise (cs-k8s) with plotly/de-deploy.
-# - Push to main      -> deploys/updates the app "horizontal-controls"
-# - Pull request      -> deploys a preview app "horizontal-controls-<PR number>"
-# - PR closed/merged  -> deletes the preview app
-# - Every 10 minutes  -> TEST ONLY: redeploys the app on a schedule
-name: Dash Enterprise Deploy
+# Does GitHub's `schedule` event actually fire in this repo?
+# Nothing to do with Dash Enterprise - this only proves whether runs appear.
+name: Scheduled deploy test
 
 on:
-  push:
-    branches: [main]
-  pull_request:
-    types: ['opened', 'edited', 'synchronize', 'closed']
   schedule:
-    # TEST ONLY - redeploys horizontal-controls every 10 minutes.
-    # Remove this block once the scheduling question is answered.
     - cron: '*/10 * * * *'
   workflow_dispatch:
 
 permissions:
-  contents: read
-  statuses: write # lets the action post the App Manager link as a commit status
-
-# A deploy takes longer than nothing, so don't let two overlap at this cadence.
-concurrency:
-  group: de-deploy-${{ github.ref }}
-  cancel-in-progress: false
+  contents: write
 
 jobs:
-  deploy:
-    name: Deploy to Dash Enterprise
+  tick:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      # Pinned to plotly/de-deploy main (includes the de-client 1.10 empty-group fix)
-      - uses: plotly/de-deploy@0863af0157db31e64b29023bc4dc08a8caa6050c
-        with:
-          DE_HOST: cs-k8s.plotly.host
-          DE_USERNAME: ${{ secrets.DE_USERNAME }}
-          DE_PASSWORD: ${{ secrets.DE_PASSWORD }}
-          GH_ACCESS_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          app_name: horizontal-controls
-          de_client_version: '1.10.2'
+
+      - name: Record that the schedule fired
+        run: |
+          echo "fired at $(date -u +%Y-%m-%dT%H:%M:%SZ)  event=${{ github.event_name }}"
+          git config user.name  "schedule-test"
+          git config user.email "noreply@plotly.com"
+          git commit --allow-empty -m "schedule tick $(date -u +%Y-%m-%dT%H:%M:%SZ) [${{ github.event_name }}]"
+          git push origin HEAD:main
