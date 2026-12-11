@@ -2,10 +2,10 @@
 # Nothing to do with Dash Enterprise - this only proves whether runs appear.
 name: Scheduled deploy test
 
-on:
-  schedule:
-    - cron: '*/10 * * * *'
-  workflow_dispatch:
+# on:
+#   schedule:
+#     - cron: '*/10 * * * *'
+#   workflow_dispatch:
 
 permissions:
   contents: write
